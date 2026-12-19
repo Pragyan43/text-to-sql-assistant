@@ -1,0 +1,40 @@
+"""Load the Olist CSV files into a DuckDB database."""
+from pathlib import Path
+import duckdb
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+DB_PATH = DATA_DIR / "olist.duckdb"
+
+# CSV file -> short table name
+TABLES = {
+    "olist_customers_dataset.csv": "customers",
+    "olist_geolocation_dataset.csv": "geolocation",
+    "olist_orders_dataset.csv": "orders",
+    "olist_order_items_dataset.csv": "order_items",
+    "olist_order_payments_dataset.csv": "order_payments",
+    "olist_order_reviews_dataset.csv": "order_reviews",
+    "olist_products_dataset.csv": "products",
+    "olist_sellers_dataset.csv": "sellers",
+    "product_category_name_translation.csv": "category_translation",
+}
+
+
+def build_database():
+    if DB_PATH.exists():
+        DB_PATH.unlink()
+    con = duckdb.connect(str(DB_PATH))
+    for csv_name, table in TABLES.items():
+        csv_path = DATA_DIR / csv_name
+        con.execute(
+            f"CREATE TABLE {table} AS "
+            f"SELECT * FROM read_csv_auto('{csv_path.as_posix()}', header=true)"
+        )
+        rows = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        print(f"{table:22s} {rows:>10,} rows")
+    con.close()
+    print(f"\nDatabase created at {DB_PATH}")
+
+
+if __name__ == "__main__":
+    build_database()
