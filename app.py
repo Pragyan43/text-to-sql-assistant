@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from charts import make_chart, numeric_columns  # noqa: E402
 from llm import summarize  # noqa: E402
-from load_data import DB_PATH  # noqa: E402
+from load_data import ensure_database  # noqa: E402
 from pipeline import ask  # noqa: E402
 
 st.set_page_config(page_title="Text-to-SQL Assistant", page_icon="📊", layout="wide")
@@ -24,9 +24,12 @@ EXAMPLES = [
 st.title("📊 Text-to-SQL Analytics Assistant")
 st.caption("Ask questions about Brazilian e-commerce data (Olist, ~100k orders) in plain English.")
 
-if not DB_PATH.exists():
-    st.error("Database not found. Run `python src/load_data.py` first.")
-    st.stop()
+@st.cache_resource
+def _init_db():
+    ensure_database()
+
+
+_init_db()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -34,7 +37,7 @@ if "messages" not in st.session_state:
 with st.sidebar:
     st.header("Try an example")
     for q in EXAMPLES:
-        if st.button(q, use_container_width=True):
+        if st.button(q, width="stretch"):
             st.session_state.pending = q
     st.divider()
     st.caption("Only read-only SELECT queries are executed. The generated SQL is always shown so you can verify it.")
@@ -59,8 +62,8 @@ def render(r: dict, i: int):
                 y = st.selectbox("Chart metric", nums, index=len(nums) - 1, key=f"y{i}")
             fig = make_chart(df, y)
             if fig is not None:
-                st.plotly_chart(fig, use_container_width=True, key=f"chart{i}")
-            st.dataframe(df, use_container_width=True)
+                st.plotly_chart(fig, width="stretch", key=f"chart{i}")
+            st.dataframe(df, width="stretch")
     if r["sql"]:
         with st.expander("Show SQL" + (" (auto-corrected after one retry)" if r["retried"] else "")):
             st.code(r["sql"], language="sql")
@@ -73,6 +76,10 @@ for i, m in enumerate(st.session_state.messages):
         render(m, i)
 
 question = st.chat_input("Ask a question about the data...") or st.session_state.pop("pending", None)
+
+if question and len(st.session_state.messages) >= 25:
+    st.warning("Session limit reached (25 questions). Click 'Clear history' to continue.")
+    question = None
 
 if question:
     with st.chat_message("user"):

@@ -1,15 +1,15 @@
-"""Load the Olist CSV files into a DuckDB database."""
+"""Build the DuckDB database from the Olist CSVs (local) or Parquet files (deployed)."""
 from pathlib import Path
 import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+PARQUET_DIR = DATA_DIR / "parquet"
 DB_PATH = DATA_DIR / "olist.duckdb"
 
-# CSV file -> short table name
+# CSV file -> short table name (geolocation is left out: it is large and unused)
 TABLES = {
     "olist_customers_dataset.csv": "customers",
-    "olist_geolocation_dataset.csv": "geolocation",
     "olist_orders_dataset.csv": "orders",
     "olist_order_items_dataset.csv": "order_items",
     "olist_order_payments_dataset.csv": "order_payments",
@@ -21,6 +21,7 @@ TABLES = {
 
 
 def build_database():
+    """Local build from the raw CSVs."""
     if DB_PATH.exists():
         DB_PATH.unlink()
     con = duckdb.connect(str(DB_PATH))
@@ -34,6 +35,23 @@ def build_database():
         print(f"{table:22s} {rows:>10,} rows")
     con.close()
     print(f"\nDatabase created at {DB_PATH}")
+
+
+def build_from_parquet():
+    """Deployed build from the compressed Parquet files in data/parquet."""
+    if DB_PATH.exists():
+        DB_PATH.unlink()
+    con = duckdb.connect(str(DB_PATH))
+    for f in sorted(PARQUET_DIR.glob("*.parquet")):
+        con.execute(
+            f"CREATE TABLE {f.stem} AS SELECT * FROM read_parquet('{f.as_posix()}')"
+        )
+    con.close()
+
+
+def ensure_database():
+    if not DB_PATH.exists():
+        build_from_parquet()
 
 
 if __name__ == "__main__":

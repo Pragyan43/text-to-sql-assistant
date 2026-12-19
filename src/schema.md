@@ -70,9 +70,7 @@ sellers(seller\_id, seller\_zip\_code\_prefix, seller\_city, seller\_state)
 
 
 
-geolocation(geolocation\_zip\_code\_prefix, geolocation\_lat, geolocation\_lng, geolocation\_city, geolocation\_state)
 
-\- Many rows per zip prefix. Rarely needed.
 
 
 
@@ -101,6 +99,16 @@ geolocation(geolocation\_zip\_code\_prefix, geolocation\_lat, geolocation\_lng, 
 &#x20; Do NOT add freight unless the user asks for "revenue including shipping".
 
 \- Order count = COUNT(DISTINCT order\_id).
+
+\- Status filter: exclude orders with status 'canceled' or 'unavailable' ONLY for
+
+&#x20; revenue, sales, "products sold" and average-order-value questions.
+
+&#x20; For plain counts or totals of a table's rows, or whenever the user says "all",
+
+&#x20; do NOT filter by order status.
+
+\- "Products sold" = products in orders whose status is not 'canceled' or 'unavailable'.
 
 \- Average order value = revenue / number of distinct orders.
 
