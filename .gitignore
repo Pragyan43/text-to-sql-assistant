@@ -1,0 +1,5 @@
+venv/
+.env
+*.duckdb
+__pycache__/
+data/*.csv
