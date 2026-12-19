@@ -52,22 +52,11 @@ flowchart LR
 
 ## What makes it different from a basic text-to-SQL demo
 
-
-
-| Typical demo | This project |
-
-|---|---|
-
-| Sends the question straight to the LLM | Adds table and column descriptions and a business glossary (e.g. revenue excludes canceled orders; customers are counted by `customer_unique_id`) |
-
-| Runs whatever SQL comes back | Allows only a single read-only SELECT, blocks file-reading functions, caps rows |
-
-| Fails on a bad query | Retries once using the database error message |
-
-| No accuracy measurement | 31-question evaluation set with expected SQL (see below) |
-
-| Shows only a table | Auto-picks a chart, writes a short summary, and always shows the SQL so answers can be checked |
-
+- **Business context, not just a schema.** A glossary tells the LLM that revenue excludes canceled orders and that customers are counted by `customer_unique_id`, where a basic demo sends the question straight to the model.
+- **Safe by design.** Only a single read-only SELECT runs, file-reading functions are blocked and rows are capped, where a basic demo runs whatever SQL comes back.
+- **Self-correcting.** A failed query is retried once using the database error message, where a basic demo just fails.
+- **Measured accuracy.** A 31-question evaluation set with expected SQL (see below), where a basic demo has no accuracy measurement.
+- **Verifiable answers.** It auto-picks a chart, writes a short summary and always shows the SQL, where a basic demo shows only a table.
 
 
 ## Business insights from the data
